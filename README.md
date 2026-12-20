@@ -6,15 +6,19 @@
 
 <p align="center">Line up a reference recording with the captured signal. Hear the gap, inspect the transcript,<br>and rerun the same test after a fix.</p>
 
-<p align="center"><a href="#quick-start">Quick start</a>　·　<a href="#try-the-demo">Demo</a>　·　<a href="#mcp">MCP tools</a>　·　<a href="#build-and-test">Build &amp; test</a></p>
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/releases/latest/download/SpeechTrace-Setup-x64.exe"><img src="docs/assets/download.svg" alt="Download SpeechTrace for Windows x64 (.exe)"></a></p>
 
-<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ Watch the 36-second demo</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">English captions</a></p>
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/releases/latest">Release notes &amp; SHA-256</a>　·　<a href="#quick-start">Quick start</a>　·　<a href="#try-the-demo">Demo</a>　·　<a href="#mcp">MCP tools</a>　·　<a href="#build-and-test">Build &amp; test</a></p>
 
-![SpeechTrace workbench highlighting a one-second dropout and a clipped passage in synthetic speech](docs/assets/workbench.png)
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><img src="docs/assets/preview.webp" width="864" alt="SpeechTrace demo preview showing 128 ms of delay and a one-second dropout. Download the full video."></a></p>
+
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ Full demo · 36 seconds · MP4</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">English captions</a></p>
 
 ## Try the demo
 
 The original says “Today we will **compare the original** recording.” Those three words disappear from the captured transcript. What happened upstream?
+
+![SpeechTrace workbench highlighting a one-second dropout and a clipped passage in synthetic speech](docs/assets/workbench.png)
 
 | Observation | Evidence from the included synthetic pair |
 | --- | --- |
@@ -26,7 +30,12 @@ The app analyzes the [reference](examples/reference.wav) and [simulated capture]
 
 ## Quick start
 
-On Windows x64 with Python 3.12 and [uv](https://docs.astral.sh/uv/), run these commands in PowerShell.
+**Windows x64 installer.** [Download SpeechTrace-Setup-x64.exe](https://github.com/weixiao-czy/SpeechTrace/releases/latest/download/SpeechTrace-Setup-x64.exe), choose an empty folder and launch `SpeechTrace.exe`. No separate Python installation is required. The installer is unsigned. Check its SHA-256 against the [release notes](https://github.com/weixiao-czy/SpeechTrace/releases/latest).
+
+<details>
+<summary>Run from source with Python 3.12 and uv</summary>
+
+On Windows x64, install [uv](https://docs.astral.sh/uv/) and run these commands in PowerShell.
 
 ```powershell
 git clone https://github.com/weixiao-czy/SpeechTrace.git
@@ -35,6 +44,8 @@ uv venv .venv --python 3.12
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .\start-local.cmd
 ```
+
+</details>
 
 The desktop UI opens in an Edge app window or your default browser. Its controls currently use Simplified Chinese. The server listens on a random port on `127.0.0.1` and exits about 100 seconds after the last heartbeat.
 

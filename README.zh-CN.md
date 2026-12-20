@@ -6,15 +6,22 @@
 
 <p align="center">对齐参考与采集音频，回听异常片段，检查转写差异。修复后，用同一段声音复测。</p>
 
-<p align="center"><a href="#快速启动">快速启动</a>　·　<a href="#先试一次">示例</a>　·　<a href="#mcp">MCP 工具</a>　·　<a href="#源码运行和验证">构建与测试</a></p>
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/releases/latest/download/SpeechTrace-Setup-x64.exe"><img src="docs/assets/download-zh.svg" alt="下载 SpeechTrace Windows x64 安装包（.exe）"></a></p>
 
-<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ 观看 36 秒英文演示</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">英文字幕</a></p>
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/releases/latest">版本说明与 SHA-256</a>　·　<a href="#快速启动">快速启动</a>　·　<a href="#先试一次">示例</a>　·　<a href="#mcp">MCP 工具</a>　·　<a href="#源码运行和验证">构建与测试</a></p>
 
-![SpeechTrace 工作台中的模拟静音中断与削波](docs/assets/workbench.png)
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><img src="docs/assets/preview.webp" width="864" alt="宣传片预览，展示如何定位 128 毫秒延迟和 1 秒静音中断。点击下载完整视频。"></a></p>
+
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ 完整英文宣传片 · 36 秒 · MP4</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">英文字幕</a></p>
 
 ## 快速启动
 
-在 Windows x64 上准备 Python 3.12 和 [uv](https://docs.astral.sh/uv/)，打开 PowerShell。
+**Windows x64 安装包**　[下载 SpeechTrace-Setup-x64.exe](https://github.com/weixiao-czy/SpeechTrace/releases/latest/download/SpeechTrace-Setup-x64.exe)，选择空文件夹安装，然后运行 `SpeechTrace.exe`。无需另装 Python。安装包未签名，请对照[版本说明](https://github.com/weixiao-czy/SpeechTrace/releases/latest)核对 SHA-256。
+
+<details>
+<summary>从源码启动（Python 3.12 和 uv）</summary>
+
+在 Windows x64 上准备 [uv](https://docs.astral.sh/uv/)，打开 PowerShell。
 
 ```powershell
 git clone https://github.com/weixiao-czy/SpeechTrace.git
@@ -24,7 +31,11 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .\start-local.cmd
 ```
 
+</details>
+
 启动后，工作台会重新分析[参考语音](examples/reference.wav)和[模拟采集轨](examples/loopback.wav)。转写里少了 **compare the original** 三个词。先听声音，再判断是哪一段出了问题。
+
+![SpeechTrace 工作台中的模拟静音中断与削波](docs/assets/workbench.png)
 
 | 观测结果 | 如何验证 |
 | --- | --- |
@@ -34,7 +45,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 ## 先试一次
 
-1. 双击便携目录中的 `SpeechTrace.exe`，或运行 `SpeechTrace-Setup.exe` 将程序安装到空目录。两个 EXE 与 `_internal` 需要一起保留。安装器不覆盖已有目录内的文件，不改启动项。桌面快捷方式可选。
+1. 在安装目录或便携目录中双击 `SpeechTrace.exe`。两个 EXE 与 `_internal` 需要一起保留。安装器不覆盖已有目录内的文件，不改启动项。桌面快捷方式可选。
 2. 启动时工作台展示模拟示例。点第一行的“采集信号中断”，用“试听片段”回听。耳机菜单可切换参考与采集轨。关闭“偏移补偿”可查看原始的起点差异。
 3. 选择“新建诊断 → 文件对比”。支持 WAV、FLAC、MP3、OGG，单个文件 100 ms 至 5 分钟，最多 64 MiB、8 声道、4–192 kHz。工作台每次上传总上限 160 MiB，包含表单开销。
 4. 如有中间文件，可按处理顺序加入最多三条，例如采集原始输出、重采样输出和分段拼接输出。打开“链路分析”切换对比对象。每条音轨分别与参考音频对齐。首个出错的观测点有助于缩小范围，不能仅凭最终录音断定驱动、缓冲区或 VAD 出错。
