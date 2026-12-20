@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="{{SESSION}}">
+<title>SpeechTrace · 音频对齐诊断</title>
+<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="shell bar">
+  <a class="brand" href="#work"><img src="/logo.svg" alt="" width="34" height="34">SpeechTrace</a>
+  <nav><button id="work" class="current"><i data-i="activity"></i>诊断工作台</button><button id="history"><i data-i="history"></i>历史报告</button></nav>
+  <span class="space"></span><span class="online" id="status"><b></b>本地运行</span>
+  <button id="connect"><i data-i="terminal"></i>MCP 接入</button><button id="help" class="icon" aria-label="使用帮助" title="使用帮助"><i data-i="help"></i></button>
+</div></header>
+<main class="shell">
+  <div class="page-title">
+    <div><div class="flex"><h1 id="heading">音频对齐诊断</h1><span class="tag" id="demo" hidden>模拟示例</span></div>
+    <div id="subtitle" class="muted">正在加载本地音频…</div></div>
+    <div class="actions">
+      <div class="relative"><button class="btn" id="export" disabled><i data-i="download"></i>导出报告<i data-i="down"></i></button>
+        <div class="menu" id="exports" hidden><button data-export="html">可打印报告 · HTML</button><button data-export="json">诊断数据 · JSON</button></div>
+      </div>
+      <button class="btn primary" id="new"><i data-i="plus"></i>新建诊断</button>
+    </div>
+  </div>
+  <section id="workbench" hidden>
+    <div class="panel timeline">
+      <div class="toolbar flex">
+        <button id="play" class="play" title="播放或暂停（空格）" aria-label="播放"><i data-i="play"></i></button>
+        <div class="counter"><b id="elapsed">00:00.000</b><span>/</span><span id="length"></span></div>
+        <div class="divider"></div>
+        <label class="select"><i data-i="headphones"></i><select id="monitor" aria-label="试听音轨"><option value="0">参考音频</option><option value="1" selected>采集音频</option></select><i data-i="down"></i></label>
+        <label class="select speed"><select id="speed" aria-label="播放倍速"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select><i data-i="down"></i></label>
+        <div class="space"></div>
+        <label class="toggle"><input type="checkbox" id="align" checked><em></em>偏移补偿</label>
+        <div class="divider"></div>
+        <div class="zoom flex">
+          <button class="icon" id="minus" title="缩小" aria-label="缩小"><i data-i="minus"></i></button>
+          <span id="scale">1×</span>
+          <button class="icon" id="plus" title="放大" aria-label="放大"><i data-i="plus"></i></button>
+          <button class="icon" id="fit" title="显示全段" aria-label="显示全段"><i data-i="fit"></i></button>
+        </div>
+      </div>
+      <div class="studio">
+        <div class="labels"><div class="ruler-label">时间 / 秒</div><div id="tracklabels"></div></div>
+        <div class="scroll" id="scroll"><div id="plot">
+          <canvas id="wave"></canvas><div id="regions"></div><div id="ruler"></div><div id="cursor"></div>
+        </div></div>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </div>
+    <div id="playnote" class="note" hidden></div>
+    <div class="bottom">
+      <section class="panel results">
+        <div class="tabs">
+          <button class="current" data-tab="events">异常事件 <span id="count"></span></button>
+          <button data-tab="text">转写对比</button>
+          <button data-tab="stages">链路分析</button>
+          <span class="space"></span>
+          <label class="select" id="filterbox"><i data-i="filter"></i><select id="filter" aria-label="按级别筛选"><option value="">全部级别</option><option value="error">错误</option><option value="warning">警告</option><option value="info">提示</option></select><i data-i="down"></i></label>
+        </div>
+        <div id="resultbody"></div>
+      </section>
+      <aside class="panel" id="detail"></aside>
+    </div>
+  </section>
+  <section id="archive" hidden></section>
+</main>
+<dialog id="modal"><div class="modal-head"><h2></h2><button class="icon" id="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="modalbody"></div></dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>

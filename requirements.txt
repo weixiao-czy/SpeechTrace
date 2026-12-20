@@ -1,0 +1,9 @@
+# Python 3.12 x64
+numpy==2.5.5
+soundfile==0.14.0
+soxr==1.2.0
+SoundCard==0.4.6
+starlette==1.10.0
+uvicorn==0.54.0
+python-multipart==0.0.34
+mcp==2.3.0
