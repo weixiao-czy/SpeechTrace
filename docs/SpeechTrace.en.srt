@@ -1,0 +1,45 @@
+1
+00:00:00,240 --> 00:00:02,105
+Three words. Gone.
+
+2
+00:00:03,000 --> 00:00:04,430
+Where did the audio drop out?
+
+3
+00:00:04,760 --> 00:00:07,490
+SpeechTrace aligns your recording
+with the original.
+
+4
+00:00:08,400 --> 00:00:10,970
+Here, a delay of 128 milliseconds
+
+5
+00:00:10,970 --> 00:00:13,020
+hides a full second of silence.
+
+6
+00:00:14,670 --> 00:00:15,850
+Jump to the gap.
+
+7
+00:00:15,850 --> 00:00:18,080
+See exactly which words went missing.
+
+8
+00:00:20,440 --> 00:00:21,580
+Compare each stage,
+
+9
+00:00:21,580 --> 00:00:24,130
+then test your fix against the same recording.
+
+10
+00:00:26,580 --> 00:00:29,850
+Run the same checks from your coding assistant
+with MCP.
+
+11
+00:00:32,550 --> 00:00:35,010
+SpeechTrace. Find the gap.
