@@ -12,7 +12,7 @@
 
 <p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><img src="docs/assets/preview.webp" width="864" alt="宣传片预览，展示如何定位 128 毫秒延迟和 1 秒静音中断。点击下载完整视频。"></a></p>
 
-<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ 完整英文宣传片 · 36 秒 · MP4</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">英文字幕</a></p>
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ 英文界面实录 · 36 秒 · MP4</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">英文字幕</a></p>
 
 ## 快速启动
 
@@ -33,9 +33,11 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 </details>
 
+**切换语言**　点击右上角的 **中文** 或 **English** 即可切换，当前报告和播放位置会保留。首次启动时，中文浏览器默认使用简体中文，其他浏览器默认使用英文。应用会在本机记住你的选择。打印版 HTML 跟随界面语言，文件名、转写原文、JSON 和 MCP 数据保持不变。
+
 启动后，工作台会重新分析[参考语音](examples/reference.wav)和[模拟采集轨](examples/loopback.wav)。转写里少了 **compare the original** 三个词。先听声音，再判断是哪一段出了问题。
 
-![SpeechTrace 工作台中的模拟静音中断与削波](docs/assets/workbench.png)
+![SpeechTrace 工作台中的模拟静音中断与削波](docs/assets/workbench-zh.png)
 
 | 观测结果 | 如何验证 |
 | --- | --- |

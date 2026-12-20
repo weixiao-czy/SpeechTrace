@@ -24,7 +24,7 @@ for name in ["README.md", "README.zh-CN.md"]:
     (target / name).write_text(guide, "utf8")
 assets = Path("docs/assets")
 (target / assets).mkdir(parents=True, exist_ok=True)
-for image in ["header.svg", "workbench.png", "download.svg", "download-zh.svg", "preview.webp"]:
+for image in ["header.svg", "workbench.png", "workbench-zh.png", "download.svg", "download-zh.svg", "preview.webp"]:
     copyfile(root / assets / image, target / assets / image)
 notices = target / "notices"
 notices.mkdir(exist_ok=True)

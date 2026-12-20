@@ -12,7 +12,7 @@
 
 <p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><img src="docs/assets/preview.webp" width="864" alt="SpeechTrace demo preview showing 128 ms of delay and a one-second dropout. Download the full video."></a></p>
 
-<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ Full demo · 36 seconds · MP4</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">English captions</a></p>
+<p align="center"><a href="https://github.com/weixiao-czy/SpeechTrace/raw/refs/heads/main/docs/SpeechTrace.mp4"><b>▶ English walkthrough · 36 seconds · MP4</b></a>　·　<a href="https://github.com/weixiao-czy/SpeechTrace/blob/main/docs/SpeechTrace.en.srt">English captions</a></p>
 
 ## Try the demo
 
@@ -47,16 +47,18 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 </details>
 
-The desktop UI opens in an Edge app window or your default browser. Its controls currently use Simplified Chinese. The server listens on a random port on `127.0.0.1` and exits about 100 seconds after the last heartbeat.
+**Language.** Click **English** or **中文** in the top bar to switch without losing your place. On first launch, SpeechTrace uses Simplified Chinese for Chinese browser locales and English otherwise. It remembers your choice on this computer. Printable HTML follows the current language. File names, transcripts, JSON and MCP data stay unchanged.
+
+The desktop UI opens in an Edge app window or your default browser. The server listens on a random port on `127.0.0.1` and exits about 100 seconds after the last heartbeat.
 
 | Control | Action |
 | --- | --- |
-| 新建诊断 → 文件对比 | Compare two files, optionally adding three intermediate tracks and transcripts. |
-| 新建诊断 → WASAPI 回环 | Choose a Windows playback endpoint and explicitly confirm playback and capture. |
-| 试听片段 · 偏移补偿 | Replay the selected event or toggle start-offset compensation. |
-| 转写对比 · 链路分析 | Inspect changed words or compare each stage against the reference. |
-| 历史报告 → 版本对比 | Compare two named runs using identical normalized reference samples. |
-| 导出报告 | Save a printable HTML report or JSON with individual alignment anchors. |
+| New test → Compare files | Compare two files, optionally adding three intermediate tracks and transcripts. |
+| New test → WASAPI loopback | Choose a Windows playback endpoint and explicitly confirm playback and capture. |
+| Play clip · Align tracks | Replay the selected event or toggle start-offset compensation. |
+| Transcripts · Stages | Inspect changed words or compare each stage against the reference. |
+| History → Compare runs | Compare two named runs using identical normalized reference samples. |
+| Export | Save a printable HTML report or JSON with individual alignment anchors. |
 
 **Input limits.** WAV, FLAC, MP3 or OGG. Each file can be 100 ms to 5 minutes, at most 64 MiB, 4–192 kHz and up to eight channels. The desktop request limit is 160 MiB including multipart overhead.
 
@@ -64,7 +66,7 @@ The desktop UI opens in an Edge app window or your default browser. Its controls
 
 ## MCP
 
-Open **MCP 接入** for a ready-to-copy Codex TOML or MCP JSON snippet. The stdio server runs independently of the UI. To test the source checkout directly, point your client at the project's Python executable and `mcp_entry.py` with absolute paths.
+Open **MCP setup** for a ready-to-copy Codex TOML or MCP JSON snippet. The stdio server runs independently of the UI. To test the source checkout directly, point your client at the project's Python executable and `mcp_entry.py` with absolute paths.
 
 ```toml
 [mcp_servers.speechtrace]
