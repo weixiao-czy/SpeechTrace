@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-language="{{LANGUAGE}}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="session" content="{{SESSION}}">
 <title>SpeechTrace · 音频对齐诊断</title>
 <link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css">
+<script src="/i18n.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -12,7 +13,9 @@
   <a class="brand" href="#work"><img src="/logo.svg" alt="" width="34" height="34">SpeechTrace</a>
   <nav><button id="work" class="current"><i data-i="activity"></i>诊断工作台</button><button id="history"><i data-i="history"></i>历史报告</button></nav>
   <span class="space"></span><span class="online" id="status"><b></b>本地运行</span>
-  <button id="connect"><i data-i="terminal"></i>MCP 接入</button><button id="help" class="icon" aria-label="使用帮助" title="使用帮助"><i data-i="help"></i></button>
+  <button id="connect"><i data-i="terminal"></i>MCP 接入</button>
+  <button id="language"><i data-i="globe"></i><span lang="en">English</span></button>
+  <button id="help" class="icon" aria-label="使用帮助" title="使用帮助"><i data-i="help"></i></button>
 </div></header>
 <main class="shell">
   <div class="page-title">

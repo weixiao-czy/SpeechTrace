@@ -35,7 +35,7 @@ try:
             time.sleep(.1)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge", args=["--mute-audio"])
-        page = browser.new_page(viewport={"width":1440, "height":940})
+        page = browser.new_page(viewport={"width":1440, "height":940}, locale="zh-CN")
         page.set_default_timeout(9000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -46,7 +46,64 @@ try:
             page.wait_for_timeout(160)
             page.screenshot(path=TEMP / (name+".png"), full_page=True)
         click = page.click
+        def switch_language(expected):
+            with page.expect_response(lambda r: "/language?value=" in r.url) as response:
+                click("#language")
+            assert response.value.status == 204
+            assert (DEST / "language.txt").read_text("utf8") == expected
+            assert page.locator("html").get_attribute("lang") == expected
+
+        def english_view(name):
+            text = page.locator("body").inner_text().replace("中文", "")
+            assert not any("\u4e00" <= c <= "\u9fff" for c in text), text
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            snap(name)
+
         try:
+            page.wait_for_selector("#excerpt")
+            assert page.inner_text("#heading") == "音频对齐诊断"
+            switch_language("en")
+            page.reload()
+            page.wait_for_selector("#excerpt")
+            assert page.inner_text("#heading") == "Audio diagnostics"
+            assert "Audio dropout" in page.inner_text("#detail")
+            assert "1000 ms" in page.inner_text(".event.active")
+            assert "34 dB" in page.inner_text("#detail")
+            for width in [1440, 1120, 768, 390, 320]:
+                page.set_viewport_size({"width":width, "height":940})
+                english_view("en"+str(width))
+            page.set_viewport_size({"width":1440,"height":940})
+            for control in ("help", "connect", "new"):
+                click("#"+control)
+                page.wait_for_selector("#modal[open]")
+                english_view("en-"+control)
+                click("#close")
+            click("[data-tab=text]")
+            english_view("en-words")
+            click("[data-tab=stages]")
+            english_view("en-stages")
+            click("[data-tab=events]")
+            click(".event[data-event='1']")
+            click("#plus")
+            click("label.toggle")
+            page.select_option("#filter","warning")
+            switch_language("zh-CN")
+            assert "疑似削波" in page.inner_text("#detail")
+            switch_language("en")
+            assert page.locator("#filter").input_value()=="warning"
+            assert "09.800" in page.inner_text("#elapsed")
+            assert page.inner_text("#scale")=="2×"
+            assert not page.locator("#align").is_checked()
+            assert "Possible clipping" in page.inner_text("#detail")
+            click("#export")
+            with page.expect_download() as download:
+                click("[data-export=html]")
+            download.value.save_as(DEST/"english.html")
+            exported = (DEST/"english.html").read_text("utf8")
+            assert 'lang="en"' in exported and "Audio dropout" in exported
+            assert not any("\u4e00" <= c <= "\u9fff" for c in exported), exported
+            switch_language("zh-CN")
+            page.reload()
             page.wait_for_selector("#excerpt")
             for width in [1440, 1120, 768, 390]:
                 page.set_viewport_size({"width":width, "height":940})
@@ -120,6 +177,14 @@ try:
             snap("error")
             assert "解码" in page.inner_text("#problem")
             click("#cancel")
+            switch_language("en")
+            click("#new")
+            page.set_input_files("[name=reference]",WEB/"demo.wav")
+            page.set_input_files("[name=capture]",{"name":"bad.wav","mimeType":"audio/wav","buffer":b"invalid"})
+            click("#run")
+            expect(page.locator("#problem")).to_contain_text("decode audio")
+            click("#cancel")
+            switch_language("zh-CN")
             page.reload()
             click("#history")
             click("button.hist")
@@ -138,6 +203,14 @@ try:
             assert "1000" in page.inner_text("#diff")
             snap("comparison")
             click("#close")
+            switch_language("en")
+            assert "对照 B" in page.inner_text("#archive")
+            assert "Shared with MCP" in page.inner_text("#subtitle")
+            click("#compare")
+            page.wait_for_selector("#diff td")
+            assert "Missing audio and dropouts" in page.inner_text("#diff")
+            click("#close")
+            switch_language("zh-CN")
             page.reload()
             click("#history")
             click('button.hist:has-text("对照 B")')

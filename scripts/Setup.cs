@@ -11,11 +11,18 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("SpeechTrace 安装程序")]
+[assembly: AssemblyTitle("SpeechTrace Setup")]
 [assembly: AssemblyProduct("SpeechTrace")]
 
 static class Setup
 {
+    internal static bool English = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "zh";
+
+    internal static string Tr(string zh, string en)
+    {
+        return English ? en : zh;
+    }
+
     [DllImport("user32.dll")]
     private static extern bool SetProcessDPIAware();
 
@@ -48,17 +55,17 @@ static class Setup
     {
         path = path.Trim();
         if (path.Length < 4 || path[1] != ':' || path[2] != '\\' || path.IndexOf(':', 2) != -1)
-            throw new IOException(@"请填写本地文件夹的完整路径，例如 D:\Programs\SpeechTrace。");
+            throw new IOException(Setup.Tr(@"请填写本地文件夹的完整路径，例如 D:\Programs\SpeechTrace。", @"Enter a full local path such as D:\Programs\SpeechTrace."));
         var folder = new DirectoryInfo(path);
         if (folder.Parent == null || new DriveInfo(folder.Root.Name).DriveType != DriveType.Fixed)
-            throw new IOException("请选择本地磁盘上的子文件夹。");
+            throw new IOException(Setup.Tr("请选择本地磁盘上的子文件夹。", "Choose a subfolder on a local drive."));
         for (var current = folder; current != null; current = current.Parent)
         {
             if (current.Exists && (current.Attributes & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("请选择不经过符号链接或目录联接的安装位置。");
+                throw new IOException(Setup.Tr("请选择不经过符号链接或目录联接的安装位置。", "Choose a path without symbolic links or junctions."));
         }
         if (File.Exists(folder.FullName) || (folder.Exists && folder.EnumerateFileSystemInfos().Any()))
-            throw new IOException("目标位置已有文件，请选择空文件夹或新的目录名。");
+            throw new IOException(Setup.Tr("目标位置已有文件，请选择空文件夹或新的目录名。", "This folder contains files. Choose an empty folder or a new name."));
         return folder.FullName;
     }
 
@@ -69,7 +76,7 @@ static class Setup
         {
             if (part.Length == 0 || part.EndsWith(".") || part.EndsWith(" ") ||
                 part.IndexOfAny(Path.GetInvalidFileNameChars()) != -1)
-                throw new InvalidDataException("安装包中存在无效路径。");
+                throw new InvalidDataException(Setup.Tr("安装包中存在无效路径。", "The installer contains an invalid path."));
         }
         return name;
     }
@@ -84,7 +91,7 @@ static class Setup
         {
             string actual = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "");
             if (actual != manifest.ReadToEnd())
-                throw new InvalidDataException("安装包校验失败，请重新获取安装包。");
+                throw new InvalidDataException(Setup.Tr("安装包校验失败，请重新获取安装包。", "Integrity check failed. Download the installer again."));
             payload.Position = 0;
             using (var archive = new ZipArchive(payload, ZipArchiveMode.Read))
             {
@@ -93,13 +100,13 @@ static class Setup
                 {
                     string name = RelativeName(entry);
                     if (destination != null && Path.Combine(destination, name).Length >= 248)
-                        throw new IOException("安装路径过长，请选择更短的目录名。");
+                        throw new IOException(Setup.Tr("安装路径过长，请选择更短的目录名。", "Choose a shorter installation path."));
                     if (entry.Name.Length != 0 && !files.Add(name))
-                        throw new InvalidDataException("安装包存在重复文件。");
+                        throw new InvalidDataException(Setup.Tr("安装包存在重复文件。", "The installer contains duplicate files."));
                 }
                 if (!files.Contains("SpeechTrace.exe") || !files.Contains("SpeechTrace-MCP.exe") ||
                     !files.Any(f => f.StartsWith(@"_internal\", StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidDataException("安装包缺少必要组件。");
+                    throw new InvalidDataException(Setup.Tr("安装包缺少必要组件。", "A required component is missing."));
 
                 if (destination != null) Directory.CreateDirectory(ValidateFolder(destination));
                 byte[] buffer = new byte[81920];
@@ -121,7 +128,7 @@ static class Setup
                             output.Write(buffer, 0, n);
                             count += n;
                         }
-                        if (count != entry.Length) throw new InvalidDataException("安装文件不完整。");
+                        if (count != entry.Length) throw new InvalidDataException(Setup.Tr("安装文件不完整。", "An installation file is incomplete."));
                     }
                 }
             }
@@ -130,37 +137,37 @@ static class Setup
 
     public static void Install(string folder)
     {
-        if (String.IsNullOrEmpty(folder)) throw new IOException("请选择安装位置。");
+        if (String.IsNullOrEmpty(folder)) throw new IOException(Setup.Tr("请选择安装位置。", "Choose an installation folder."));
         Unpack(ValidateFolder(folder));
     }
 
     public static string CreateShortcut(string folder)
     {
         string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        if (String.IsNullOrEmpty(desktop)) return "未找到当前用户的桌面。";
+        if (String.IsNullOrEmpty(desktop)) return Setup.Tr("未找到当前用户的桌面。", "Desktop folder unavailable.");
         string file = Path.Combine(desktop, "SpeechTrace.lnk");
-        if (File.Exists(file)) return "桌面上已有同名快捷方式，已保留。";
+        if (File.Exists(file)) return Setup.Tr("桌面上已有同名快捷方式，已保留。", "Kept the existing desktop shortcut.");
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic shortcut = shell.CreateShortcut(file);
         shortcut.TargetPath = Path.Combine(folder, "SpeechTrace.exe");
         shortcut.WorkingDirectory = folder;
         shortcut.Save();
-        return "已创建桌面快捷方式。";
+        return Setup.Tr("已创建桌面快捷方式。", "Desktop shortcut created.");
     }
 }
 
 sealed class SetupForm : Form
 {
+    readonly Button language = new Button { AutoSize = true, Anchor = AnchorStyles.Right };
     readonly TextBox location = new TextBox();
-    readonly CheckBox link = new CheckBox { AutoSize = true, Text = "在桌面创建快捷方式" };
-    readonly Button browse = new Button { AutoSize = true, Text = "浏览…" };
-    readonly Button install = new Button { AutoSize = true, Text = "安装", Padding = new Padding(20, 4, 20, 4) };
-    readonly Label status = new Label { AutoSize = true, Text = "为当前用户安装，不会开机自启。" };
+    readonly CheckBox link = new CheckBox { AutoSize = true };
+    readonly Button browse = new Button { AutoSize = true };
+    readonly Button install = new Button { AutoSize = true, Padding = new Padding(20, 4, 20, 4) };
+    readonly Label status = new Label { AutoSize = true };
     bool working, done;
 
     public SetupForm()
     {
-        Text = "安装 SpeechTrace";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -179,8 +186,8 @@ sealed class SetupForm : Form
         var title = new Label { AutoSize = true, Text = "SpeechTrace",
             Font = new Font(Font.FontFamily, 19, FontStyle.Bold) };
         var subtitle = new Label { AutoSize = true,
-            Text = "本地音频对齐与采集诊断   ·   桌面端和 MCP 服务", Margin = new Padding(4, 4, 4, 20) };
-        var pathLabel = new Label { AutoSize = true, Text = "安装到空文件夹   ·   不覆盖已有文件" };
+            Margin = new Padding(4, 4, 4, 20) };
+        var pathLabel = new Label { AutoSize = true };
         using (Graphics g = CreateGraphics())
             location.MinimumSize = new Size((int)(395 * g.DpiX / 96), 0);
         location.Text = Setup.DefaultFolder();
@@ -194,10 +201,27 @@ sealed class SetupForm : Form
         install.FlatAppearance.BorderSize = 0;
         install.BackColor = Color.FromArgb(72, 71, 227);
         install.ForeColor = Color.White;
+        Action refreshLanguage = () => {
+            Text = Setup.Tr("安装 SpeechTrace", "Install SpeechTrace");
+            language.Text = Setup.Tr("English", "中文");
+            subtitle.Text = Setup.Tr("本地音频对齐与采集诊断   ·   桌面端和 MCP 服务",
+                                     "Local audio diagnostics   ·   Desktop app and MCP server");
+            pathLabel.Text = Setup.Tr("安装到空文件夹   ·   不覆盖已有文件", "Choose a new or empty folder");
+            browse.Text = Setup.Tr("浏览…", "Browse…");
+            link.Text = Setup.Tr("在桌面创建快捷方式", "Create a desktop shortcut");
+            install.Text = Setup.Tr("安装", "Install");
+            status.Text = Setup.Tr("为当前用户安装，不会开机自启。", "For this user only. No launch at startup.");
+        };
+        refreshLanguage();
+        language.Click += (sender, e) => {
+            Setup.English = !Setup.English;
+            refreshLanguage();
+        };
         panel.Controls.Add(title, 0, 0);
+        panel.Controls.Add(language, 1, 0);
         panel.Controls.Add(subtitle, 0, 1);
         panel.Controls.Add(pathLabel, 0, 2);
-        foreach (var label in new[] { title, subtitle, pathLabel }) panel.SetColumnSpan(label, 2);
+        foreach (var label in new[] { subtitle, pathLabel }) panel.SetColumnSpan(label, 2);
         panel.Controls.Add(location, 0, 3);
         panel.Controls.Add(browse, 1, 3);
         panel.Controls.Add(link, 0, 4);
@@ -213,7 +237,7 @@ sealed class SetupForm : Form
     void Browse(object sender, EventArgs e)
     {
         using (var dialog = new FolderBrowserDialog {
-            Description = "请选择空文件夹。也可在主界面填写新的目录名。",
+            Description = Setup.Tr("请选择空文件夹。也可在主界面填写新的目录名。", "Choose an empty folder or enter a new path in the installer."),
             SelectedPath = location.Text, ShowNewFolderButton = true
         })
         {
@@ -225,30 +249,30 @@ sealed class SetupForm : Form
     {
         if (done) { Close(); return; }
         working = true;
-        install.Enabled = browse.Enabled = location.Enabled = link.Enabled = false;
-        status.Text = "正在校验并安装…";
+        language.Enabled = install.Enabled = browse.Enabled = location.Enabled = link.Enabled = false;
+        status.Text = Setup.Tr("正在校验并安装…", "Verifying and installing…");
         try
         {
             string folder = Setup.ValidateFolder(location.Text);
             await Task.Run(() => Setup.Install(folder));
-            string note = "可从安装目录运行 SpeechTrace.exe。";
+            string note = Setup.Tr("可从安装目录运行 SpeechTrace.exe。", "Run SpeechTrace.exe from the installation folder.");
             if (link.Checked)
             {
                 try { note = Setup.CreateShortcut(folder); }
-                catch { note = "桌面快捷方式未能创建。"; }
+                catch { note = Setup.Tr("桌面快捷方式未能创建。", "Could not create the desktop shortcut."); }
             }
             done = true;
-            Text = "安装完成";
-            status.Text = "安装完成。" + note;
+            Text = Setup.Tr("安装完成", "Installation complete");
+            status.Text = Setup.Tr("安装完成。", "Installed. ") + note;
             location.Text = folder;
             location.ReadOnly = true;
-            install.Text = "完成";
+            install.Text = Setup.Tr("完成", "Finish");
         }
         catch (Exception ex)
         {
-            status.Text = "未完成安装，请检查目标位置。";
-            browse.Enabled = link.Enabled = true;
-            MessageBox.Show(this, ex.Message, "无法安装", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            status.Text = Setup.Tr("未完成安装，请检查目标位置。", "Check the destination and try again.");
+            language.Enabled = browse.Enabled = link.Enabled = true;
+            MessageBox.Show(this, ex.Message, Setup.Tr("无法安装", "Installation failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally
         {

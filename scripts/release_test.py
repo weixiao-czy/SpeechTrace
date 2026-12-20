@@ -58,6 +58,11 @@ def test_desktop(home, report):
             web.headers.update({"x-speechtrace":token})
             assert web.get("/reports",headers={"host":"test.invalid"}).status_code==403
             assert web.get("/reports",headers={"origin":"https://test.invalid"}).status_code==403
+            assert web.post("/language?value=en").status_code==403
+            assert web.post("/language?value=invalid",headers={"origin":origin}).status_code==400
+            for lang in ("en", "zh-CN"):
+                assert web.post("/language",params={"value":lang},headers={"origin":origin}).status_code==204
+                assert f'data-language="{lang}"' in web.get("/").text
             assert web.get("/reports").json()[0]["id"] == report["id"]
             item = web.get("/report",params={"id":report["id"]}).json()
             assert item["report"] == report and not item["playable"]

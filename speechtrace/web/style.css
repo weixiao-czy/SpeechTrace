@@ -210,3 +210,48 @@ h1{font-size:22px}.actions{gap:10px}.btn,.actions .primary{font-size:13px;height
 .stage{font-size:12px;grid-template-columns:1.2fr 1fr .8fr .7fr}
 }
 @media(max-width:435px){.toolbar .select svg:first-child{display:none}.toolbar .select select{padding-left:0}.counter{font-size:11px}.toolbar{gap:10px 4px}.event strong,.tm,.event{font-size:11px}.event{gap:3px}.metric strong{font-size:13px}.tag{font-size:11px}}
+#language{color:#47536b;font-size:13px;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:8px}
+#language:hover{color:var(--purple);background:var(--soft)}
+#language svg{width:16px;height:16px}
+.picker{position:relative;display:flex;align-items:center;gap:10px;min-width:0;margin-top:6px;padding:8px 10px;border:1px solid #dce1ec;border-radius:8px}
+.picker:focus-within{outline:2px solid var(--purple)}
+.picker span:first-of-type{flex:none;padding:5px 10px;background:var(--soft);color:var(--purple);border-radius:5px}
+.field .picker input[type=file]{opacity:0;position:absolute;inset:0;cursor:pointer;margin:0;height:100%}
+:lang(en) .event strong{line-height:1.18}
+@media(max-width:960px){
+  .bar{gap:11px}nav{gap:16px;margin-left:0}
+  #connect{padding-left:0;border:none}
+  .toolbar{gap:7px}
+}
+@media(max-width:760px){
+  .bar{gap:8px}
+  #connect,#language{font-size:12px}
+  #connect svg,#language svg{display:none}
+  #language{padding:4px 6px}
+  .bar .brand{font-size:17px;gap:5px}
+  .brand img{width:27px;height:27px}
+  .event{min-height:58px;height:auto}
+  .event.tablehead{min-height:39px}
+  .event strong{padding-block:6px}
+  .stage span{white-space:normal;overflow-wrap:anywhere}
+  .stage .ellipsis{white-space:nowrap}
+  html:lang(en) .stage{grid-template-columns:1.25fr .9fr 1fr .65fr;font-size:12px}
+  html:lang(en) .hist{font-size:12px}
+  html:lang(en) .tabs{gap:12px}
+  html:lang(en) .metric{font-size:11px;gap:4px}
+  #archive>.flex{flex-wrap:wrap;gap:10px}
+}
+@media(max-width:370px){
+  #connect{font-size:0;gap:0}
+  #connect svg{display:block}
+  .tabs>button{font-size:12px}
+  .page-title .flex{flex-wrap:wrap}
+}
+@media(max-width:460px){
+  #modalbody,.modal-head{padding-inline:14px}
+  .choices button{font-size:12px;gap:4px}
+  .choices button svg{display:none}
+  #diff{overflow-x:auto}
+  #diff th,#diff td{padding-inline:3px;font-size:12px}
+  #diff td:first-child{white-space:normal}
+}

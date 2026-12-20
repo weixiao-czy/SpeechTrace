@@ -8,6 +8,7 @@ import secrets
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -24,6 +25,22 @@ from starlette.routing import Route
 from . import asr, devices, service, regression
 from .audio import RATE, Track, decode
 from .service import WEB
+
+
+def saved_language():
+    try:
+        value = (service.home() / "language.txt").read_text("utf8").strip()
+    except (OSError, UnicodeError):
+        return "auto"
+    return value if value in ("zh-CN", "en") else "auto"
+
+
+def save_language(value):
+    folder = service.home()
+    folder.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False, encoding="utf8") as f:
+        f.write(value)
+    os.replace(f.name, folder / "language.txt")
 
 
 def config():
@@ -97,13 +114,14 @@ class Workspace:
 def make_app(port: int, state: Workspace):
     token = secrets.token_urlsafe(32)
     origin = f"http://127.0.0.1:{port}"
-    assets = {"app.js": "text/javascript", "style.css": "text/css", "logo.svg": "image/svg+xml"}
+    assets = {"app.js": "text/javascript", "i18n.js": "text/javascript",
+              "style.css": "text/css", "logo.svg": "image/svg+xml"}
 
     async def get(request):
         path = request.path_params["path"]
         if not path:
             page = (WEB / "index.html").read_text("utf8").replace("{{SESSION}}", token)
-            return Response(page, media_type="text/html")
+            return Response(page.replace("{{LANGUAGE}}", saved_language()), media_type="text/html")
         if path in assets:
             return Response((WEB / path).read_bytes(), media_type=assets[path])
         if not secrets.compare_digest(request.headers.get("x-speechtrace", ""), token):
@@ -134,6 +152,12 @@ def make_app(port: int, state: Workspace):
         if (request.headers.get("origin") != origin
                 or not secrets.compare_digest(request.headers.get("x-speechtrace", ""), token)):
             return Response(status_code=403)
+        if request.url.path == "/language":
+            value = request.query_params.get("value")
+            if value not in ("zh-CN", "en"):
+                return Response(status_code=400)
+            await run_in_threadpool(save_language, value)
+            return Response(status_code=204)
         if not 0 < int(request.headers.get("content-length", "0")) <= 160 * 1024**2:
             return JSONResponse({"error": "请将所有文件的总大小控制在 160 MB 以内。"}, status_code=413)
         if not state.busy.acquire(blocking=False):
@@ -145,7 +169,8 @@ def make_app(port: int, state: Workspace):
             state.last_seen = time.monotonic()
             state.busy.release()
 
-    app = Starlette(routes=[Route("/diagnose", post, methods=["POST"]), Route("/{path:path}", get)])
+    app = Starlette(routes=[Route("/diagnose", post, methods=["POST"]),
+                            Route("/language", post, methods=["POST"]), Route("/{path:path}", get)])
 
     async def guard(request, call_next):
         if request.headers.get("host") != origin[7:] or request.headers.get("origin", origin) != origin:
