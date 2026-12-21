@@ -254,6 +254,7 @@ function trackName(report, name) {
 const measurements = [
   [/^参考轨有声，采集电平相对预期下降超过 34 dB，涉及约 ([\d.]+) ms。$/, "The reference is audible, but the capture drops more than 34 dB below its expected level for about $1 ms."],
   [/^采集轨有 (\d+) 个 10 ms 窗口出现连续满幅样本。$/, "Consecutive full-scale samples appeared in $1 capture windows of 10 ms each."],
+  [/^采集轨有 (\d+) 个 10 ms 窗口出现平顶，峰均比相对参考轨下降，可能曾经限幅。$/, "Flat peaks and a lower crest factor than the reference in $1 capture windows of 10 ms each suggest prior limiting."],
   [/^静音段约缩短 ([\d.]+) ms，静音内的具体切点无法唯一确定。$/, "Silence is about $1 ms shorter. The exact cut point is ambiguous."],
   [/^按两轨对齐位置估算，约 ([\d.]+) ms 的参考内容未被覆盖。$/, "About $1 ms of reference audio is missing from the aligned capture."],
   [/^从此处起采集相对延后约 ([\d.]+) ms。$/, "The capture is delayed by an additional $1 ms from this point."],

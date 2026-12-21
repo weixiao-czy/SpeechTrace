@@ -2,6 +2,9 @@
 
 import numpy as np
 
+# Allow for sample rounding at each end of one 10 ms buffer.
+MIN_STEP_SECONDS = .0095
+
 
 def _fft_size(length):
     return 1 << (int(length) - 1).bit_length()
@@ -111,8 +114,14 @@ def _track(x, y, rate):
                     if match:
                         break
         if match:
-            delay, score = match
-            points.append((start + window // 2, delay, score))
+            candidate, score = match
+            # A lone vowel match during a gap must not move the next search
+            # several seconds away. Keep searching from the last reliable lag
+            # until the new lag is strong or corroborated by another window.
+            if (score >= .85 or abs(candidate - delay) <= .001 * rate
+                    or (points and abs(candidate - points[-1][1]) <= .001 * rate)):
+                delay = candidate
+            points.append((start + window // 2, candidate, score))
     data = np.asarray(points, dtype=float).reshape(-1, 3)
     # Reject lone false matches before looking for a persistent delay change.
     if len(data) > 1:
@@ -123,7 +132,7 @@ def _track(x, y, rate):
 
 def _trend(times, delays, rate):
     """Fit a common clock slope and separate intercepts across discontinuities."""
-    jumps = np.abs(np.diff(delays)) >= np.maximum(.015 * rate, np.diff(times) * .004)
+    jumps = np.abs(np.diff(delays)) >= np.maximum(MIN_STEP_SECONDS * rate, np.diff(times) * .004)
     group = np.r_[0, jumps.cumsum()]
 
     def means(values):
@@ -140,7 +149,7 @@ def _trend(times, delays, rate):
     return offsets, slope, jitter, np.flatnonzero(jumps)
 
 
-def _boundary(source, target, start, stop, before, after):
+def _boundary(source, target, start, stop, before, after, rate):
     """Find the split minimizing error under the old then the new delay.
 
     Work in the shorter timeline at the discontinuity. A deletion in the
@@ -152,11 +161,32 @@ def _boundary(source, target, start, stop, before, after):
         return lo
     segment = source[lo:hi]
     left, right = target[lo + before:hi + before], target[lo + after:hi + after]
-    polarity = np.sign(np.dot(segment, left + right))
-    gain = np.linalg.norm(left + right) / max(1e-8, np.linalg.norm(segment)) * .7071
+    # Fit the gain only at the two verified anchors. Outside those windows
+    # one candidate can contain a loud syllable absent from the other.
+    width = min(len(segment), round(.20 * rate))
+    actual = np.r_[left[:width], right[-width:]]
+    known = np.r_[segment[:width], segment[-width:]]
+    polarity = np.sign(np.dot(known, actual))
+    gain = np.linalg.norm(actual) / max(1e-8, np.linalg.norm(known))
     predicted = segment * (polarity * gain)
-    delta = (left - predicted) ** 2 - (right - predicted) ** 2
-    return lo + int(np.argmin(np.r_[0., np.cumsum(delta, dtype=float)]))
+
+    # Normalize by local energy so a fractional-sample error on a loud vowel
+    # cannot outweigh a quiet consonant at the actual cut. Ignore the noise floor.
+    floor = max(1e-12, .0001 * float(np.max(predicted ** 2)))
+
+    def cost(signal):
+        power = signal ** 2 + predicted ** 2
+        radius = max(1, round(rate * .001))
+        span = 2 * radius + 1
+        energy = np.cumsum(np.pad(power, (radius + 1, radius)), dtype=float)
+        return (signal - predicted) ** 2 / (energy[span:] - energy[:-span] + floor)
+
+    delta = cost(left) - cost(right)
+    # A repeated buffer can have many equivalent splits. Mark the start
+    # of the second copy rather than an arbitrary point in the first.
+    delta[left == right] = 0
+    costs = np.r_[0., np.cumsum(delta, dtype=float)]
+    return hi - int(np.argmin(costs[::-1]))
 
 
 def _runs(mask, max_gap):
@@ -166,7 +196,61 @@ def _runs(mask, max_gap):
             yield int(run[0]), int(run[-1] + 1), len(run)
 
 
-def _levels(x, y, rate, boundaries, offsets, slope, missing, times, add):
+def _short_gaps(x, y, rate, pos, active, gain):
+    """Find a zero-filled buffer even if it straddles two analysis frames."""
+    step = round(rate * .01)
+    edges = np.flatnonzero(np.diff(np.r_[False, np.abs(y) < 1e-6, False]))
+    lengths = edges[1::2] - edges[::2]
+    gaps = edges.reshape(-1, 2)[(lengths >= .008 * rate) & (lengths < 4 * step)]
+    if not len(gaps):
+        return
+    # Skip deleted regions and frames already explained by longer dropouts.
+    frames = np.flatnonzero(active)
+    if not len(frames):
+        return
+    mapped = pos[frames]
+    indices = np.searchsorted(mapped, gaps[:, 0], side="right") - 1
+    for (start, end), i in zip(gaps, indices):
+        if i < 0 or start - mapped[i] >= step:
+            continue
+        a = int(frames[i] * step + start - mapped[i])
+        b = int(a + end - start)
+        if b > len(x) or not active[a // step:(b + step - 1) // step].all():
+            continue
+        if np.sqrt(np.mean(x[a:b] ** 2)) * gain > 1e-4:
+            yield a, b
+
+
+def _shape_checks(reference, capture, pos, ref, cap):
+    """Check aligned frames in bounded batches, including sub-full-scale clipping."""
+    step = reference.shape[1]
+    windows = np.lib.stride_tricks.sliding_window_view(capture, step)
+    limited = np.zeros(len(pos), dtype=bool)
+    different = np.zeros(len(pos), dtype=bool)
+    batch = max(1, 262144 // step)
+    for i in range(0, len(pos), batch):
+        s = slice(i, i + batch)
+        a, b = reference[s], windows[pos[s]]
+        peak = np.max(np.abs(b), axis=1)
+        # A hard limit followed by attenuation or resampling leaves near-flat
+        # peaks. Require a lower crest factor than the original as well, so
+        # a gain change or an already flat reference alone is insufficient.
+        near = np.abs(b[:, 1:]) >= .78 * peak[:, None]
+        flat = near & (np.abs(np.diff(b, axis=1)) <= .012 * peak[:, None])
+        limited[s] = ((peak > 1e-5) & (flat.sum(axis=1) >= max(3, .10 * step))
+                      & (cap[s] * np.max(np.abs(a), axis=1) > 1.25 * ref[s] * peak))
+
+        # Verify the waveform directly rather than inferring a mismatch from
+        # the absence of a long-window anchor. Allow rounding in either direction.
+        best = np.abs(np.mean(a * b, axis=1))
+        for shift in (-1, 1):
+            other = windows[(pos[s] + shift).clip(0, len(windows) - 1)]
+            best = np.maximum(best, np.abs(np.mean(a * other, axis=1)))
+        different[s] = best < .45 * ref[s] * cap[s]
+    return limited, different
+
+
+def _levels(x, y, rate, boundaries, offsets, slope, missing, add):
     """Compare 10 ms frames, ignoring deleted regions and natural silence."""
     step = round(rate * .01)
     starts = np.arange(len(x) // step) * step
@@ -177,38 +261,52 @@ def _levels(x, y, rate, boundaries, offsets, slope, missing, times, add):
     for a, b in missing:
         valid &= (starts + step <= a) | (starts >= b)
     pos = pos.clip(0, len(y) - step)
-    ref = np.sqrt(np.mean(x[:len(starts) * step].reshape(-1, step) ** 2, axis=1))
+    frames = x[:len(starts) * step].reshape(-1, step)
+    ref = np.sqrt(np.mean(frames ** 2, axis=1))
     power = np.r_[0., np.cumsum(y * y, dtype=float)]
     cap = np.sqrt((power[pos + step] - power[pos]) / step)
     active = valid & (ref > max(1e-5, .012 * np.percentile(ref, 95)))
     unexplained = active.copy()
+    limited, different = _shape_checks(frames, y, pos, ref, cap)
     if active.any():
+        def dropout(a, b, duration):
+            unexplained[a // step:(b + step - 1) // step] = False
+            add("dropout", a, b, "error", "采集信号中断",
+                f"参考轨有声，采集电平相对预期下降超过 34 dB，涉及约 {duration} ms。",
+                "检查静音填充、降噪门限和语音活动检测，回听该段采集音频。")
+
         ratios = cap[active] / ref[active]
         gain = max(1e-3, np.percentile(ratios, 65))
         quiet = active & (cap < ref * gain * .018)
+        changed = different & active & ~quiet
         for a, b, count in _runs(quiet, 5):
+            # A different syllable can end quietly. Keep a brief, non-silent
+            # dip with that mismatch instead of splitting off a second alarm.
+            if (b - a <= 5 and np.all(cap[a:b] > 1e-6)
+                    and (changed[max(0, a-6):a].sum() >= 5 or changed[b:b+6].sum() >= 5)):
+                continue
             if count >= 3:
-                unexplained[a:b] = False
-                add("dropout", a * step, b * step, "error", "采集信号中断",
-                    f"参考轨有声，采集电平相对预期下降超过 34 dB，涉及约 {count * 10} ms。",
-                    "检查静音填充、降噪门限和语音活动检测，回听该段采集音频。")
+                dropout(a * step, b * step, count * 10)
+        for a, b in _short_gaps(x, y, rate, pos, unexplained, gain):
+            dropout(a, b, round((b - a) * 1000 / rate))
 
     # Repeated near-rail samples, not a single legitimate full-scale peak.
     rail = np.abs(y) >= .999
     pairs = np.r_[0, np.cumsum(rail[1:] & rail[:-1], dtype=np.int32)]
-    clipped = valid & (pairs[pos + step - 1] - pairs[pos] >= 2)
-    for a, b, count in _runs(clipped, 12):
-        if count >= 2:
+    rail_hits = valid & (pairs[pos + step - 1] - pairs[pos] >= 2)
+    for a, b, count in _runs(rail_hits | (unexplained & limited), 12):
+        full = int(rail_hits[a:b].sum())
+        if full >= 2 or count >= 4:
             unexplained[a:b] = False
+            detail = (f"采集轨有 {full} 个 10 ms 窗口出现连续满幅样本。" if full >= 2 else
+                      f"采集轨有 {count} 个 10 ms 窗口出现平顶，峰均比相对参考轨下降，可能曾经限幅。")
             add("clipping", a * step, b * step, "warning", "疑似削波",
-                f"采集轨有 {count} 个 10 ms 窗口出现连续满幅样本。",
+                detail,
                 "对照原始波形，检查采集增益、自动增益和整数转换时的限幅。")
 
     # A burst of different audio can leave energy and the final delay unchanged.
-    lo = np.searchsorted(times, centers - .15 * rate)
-    hi = np.searchsorted(times, centers + .15 * rate)
-    for a, b, count in _runs(unexplained & (lo == hi), 3):
-        if count >= 30:
+    for a, b, count in _runs(unexplained & different, 3):
+        if count >= 5 and count >= .60 * (b - a):
             add("mismatch", a * step, b * step, "warning", "局部波形无法匹配",
                 "该区间参考轨有声，但未找到稳定的局部对应点，区间边界为估计值。",
                 "对照回听两轨，检查内容替换、混入杂音、变速或过强的信号处理。")
@@ -259,7 +357,7 @@ def analyze(reference: np.ndarray, capture: np.ndarray, rate: int = 16000) -> di
     boundaries = []
 
     def loss(start, end, title):
-        if end - start >= .015 * rate:
+        if end - start >= MIN_STEP_SECONDS * rate:
             missing.append((start, end))
             if np.max(np.abs(x[start:end]), initial=0.) < 1e-5:
                 add("missing", start, end, "warning", "参考轨静音时长缩短",
@@ -271,24 +369,27 @@ def analyze(reference: np.ndarray, capture: np.ndarray, rate: int = 16000) -> di
                 "核对录制起止时刻、缓冲区读写和分段拼接处的样本计数。")
 
     loss(0, round(-offsets[0]), "采集开头缺失")
-    for i in jumps:
+    for group, i in enumerate(jumps):
         t1, t2 = times[i:i + 2]
+        # Individual anchors on high-frequency speech can pick the opposite
+        # polarity two samples away. Use the fitted lags on either side.
+        before = round(offsets[group] + slope * t1)
+        after = round(offsets[group + 1] + slope * t2)
         # A partially matching window can straddle the cut.
         t1 -= rate * .1
         t2 += rate * .1
-        before, after = (int(v) for v in delays[i:i + 2])
         if after < before:
-            cut = _boundary(y, x, t1 + before, t2 + after, -before, -after)
+            cut = _boundary(y, x, t1 + before, t2 + after, -before, -after, rate)
             start, end = cut - before, cut - after
             loss(start, end, "采集片段缺失")
             boundaries.append(end)
         else:
-            cut = _boundary(x, y, t1, t2, before, after)
+            cut = _boundary(x, y, t1, t2, before, after, rate)
             boundaries.append(cut)
             add("inserted", cut, cut, "warning", "采集轨出现额外片段",
                 f"从此处起采集相对延后约 {ms(after - before):g} ms。",
                 "检查重复写入、缓冲暂停和额外静音填充。")
     loss(round((len(y) - offsets[-1]) / (1 + slope)), len(x), "采集结尾缺失")
-    _levels(x, y, rate, boundaries, offsets, slope, missing, times, add)
+    _levels(x, y, rate, boundaries, offsets, slope, missing, add)
     events.sort(key=lambda e: e["start_ms"])
     return result

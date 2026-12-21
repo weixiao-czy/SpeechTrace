@@ -97,12 +97,15 @@ Reports and waveform summaries stay in `%LOCALAPPDATA%\SpeechTrace\reports` by d
 
 - Analysis downmixes channels by averaging and resamples to 16 kHz with soxr. Inverted stereo channels can cancel. Resampling may change peak values. Displayed waveforms use peak envelopes.
 - Global correlation seeds a local normalized cross-correlation search. A piecewise linear fit estimates drift in ppm and residual jitter in milliseconds. Confidence combines correlation and coverage. Repetition, noise and time stretching can make alignment ambiguous.
-- The reference defines the clock. Positive offset means capture is late. Compensation shifts the start only. Short interruptions may be missed. The silence detector requires at least three affected 10 ms speech frames, and a delay jump needs roughly 15 ms and stable anchors on both sides.
+- The reference defines the clock. Positive offset means capture is late. Compensation shifts the start only. A delay jump needs roughly 10 ms and stable matches on both sides. Exact repeats can have several equivalent boundaries.
+- The level detector looks for three affected 10 ms speech frames. A separate check catches near-zero buffers as short as 8 ms in clear speech. Local mismatches require at least five affected frames. Shorter or noisy events may be missed. Flat peaks and reduced crest factor can suggest clipping even after attenuation. Review warnings against the original audio.
 - A transcript diff counts Chinese characters and English words, ignoring case and punctuation. It does not calculate standardized WER. The source UI offers offline ASR if faster-whisper and complete Systran models are already available locally. Tested with faster-whisper 1.0.3 on CPU int8. Packaged executables accept manual transcripts and omit model dependencies.
 
 </details>
 
 ## Build and test
+
+**Optional Windows hardware check.** After installing the project dependencies, run `python -m tests.test_loopback` to list outputs. Pause other audio, then run `python -m tests.test_loopback --device "Exact output name" --confirm`. This plays two quiet speech clips and analyzes the entire selected WASAPI mix in memory. The first pass expects no events. The second checks five faults added **before playback** against the original speech (±20 ms). This tests the Windows output path. It does not measure the analog signal at the speaker or microphone.
 
 ```powershell
 uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
